@@ -28,12 +28,29 @@ if (!PANEL_PASSWORD || PANEL_PASSWORD.length < 10) throw Error("Imposta PANEL_PA
 if (!GATEWAY_SECRET) throw Error("Imposta GATEWAY_SECRET (lo stesso valore di TL_GATEWAY_SECRET in Partner Hub)");
 
 const logger = pino({ level: env("LOG_LEVEL", "fatal") }); // la finestra mostra solo le righe del ponte
-const state = { status: "avvio", qr: "", me: "", since: new Date().toISOString(), lastError: "", handled: 0, replied: 0, received: 0, ignored: 0, errors: 0, lastEvent: "", lastIgnored: "" };
+const state = { status: "avvio", qr: "", me: "", since: new Date().toISOString(), lastError: "", handled: 0, replied: 0, rubrica: 0, received: 0, ignored: 0, errors: 0, lastEvent: "", lastIgnored: "" };
 const ownSentIds = new Set();
 const MAP_FILE = path.join(path.dirname(AUTH_DIR), "chat-map.json");
 // Per rispondere sulla stessa chat (anche quelle con identificativo @lid), salvata su disco per i follow-up dei giorni dopo.
 const jidByPhone = new Map((() => { try { return Object.entries(JSON.parse(fs.readFileSync(MAP_FILE, "utf8"))); } catch { return []; } })());
 let mapTimer = null;
+// Contatti salvati nella rubrica del telefono di Luigi: l'assistente non risponde a loro (li segue Luigi).
+const KNOWN_FILE = path.join(path.dirname(AUTH_DIR), "rubrica.json");
+const known = new Set((() => { try { return JSON.parse(fs.readFileSync(KNOWN_FILE, "utf8")); } catch { return []; } })());
+let knownTimer = null;
+state.rubrica = known.size;
+function learnContacts(list) {
+  let changed = false;
+  for (const c of list || []) {
+    if (!c?.name) continue; // "name" = nome in rubrica; "notify" è solo il nome profilo scelto dalla persona
+    for (const j of [c.id, c.lid, c.phoneNumber, c.jid].filter(Boolean)) {
+      const k = String(j).split("@")[0].split(":")[0];
+      const key = /@lid$/.test(String(j)) ? "lid-" + k : digits(k);
+      if (key && !known.has(key)) { known.add(key); changed = true; }
+    }
+  }
+  if (changed) { clearTimeout(knownTimer); knownTimer = setTimeout(() => { try { fs.writeFileSync(KNOWN_FILE, JSON.stringify([...known])); } catch {} }, 3000); state.rubrica = known.size; }
+}
 function rememberChat(phone, jid) {
   if (!phone || !jid || jidByPhone.get(phone) === jid) return;
   jidByPhone.set(phone, jid);
@@ -87,6 +104,7 @@ async function onMessage(msg) {
   }
   const v = payload.entry[0].changes[0].value;
   const phone = v.messages?.[0]?.from || v.message_echoes?.[0]?.to;
+  if (v.contacts?.[0]) v.contacts[0].known = known.has(phone) || known.has("lid-" + String(msg.key.remoteJid || "").split("@")[0]);
   if (phone) rememberChat(phone, msg.key.remoteJid);
   if (v.message_echoes) { await send(payload, phone, "scritto da te sul telefono"); return; }
   // Messaggi del cliente: si aspetta qualche secondo di silenzio, così più messaggi di fila ricevono una risposta sola.
@@ -166,6 +184,9 @@ async function start() {
     emitOwnEvents: false,
   });
   sock.ev.on("creds.update", saveCreds);
+  sock.ev.on("contacts.upsert", learnContacts);
+  sock.ev.on("contacts.update", learnContacts);
+  sock.ev.on("messaging-history.set", ({ contacts }) => learnContacts(contacts));
   sock.ev.on("connection.update", async (u) => {
     if (u.qr) { if (state.status !== "da_collegare") console.log(`[${hhmm()}] QR pronto: apri http://localhost:${PORT} e inquadralo dal telefono`); state.status = "da_collegare"; state.qr = await QRCode.toDataURL(u.qr, { margin: 1, width: 320 }); }
     if (u.connection === "open") {
@@ -216,7 +237,7 @@ ol{text-align:left;font-size:14px;line-height:1.6}button{border:0;border-radius:
 </style></head><body><div class="card"><h1>Ponte WhatsApp</h1><small>TL Comunicazioni – Connessi alle tue esigenze · versione ${VERSIONE}</small><div id="c">Caricamento…</div></div>
 <script>
 async function load(){const s=await (await fetch('/stato')).json();const c=document.getElementById('c');
-if(s.status==='collegato'){c.innerHTML='<div class="st ok">Collegato</div><p>Numero: <b>+'+s.me+'</b><br>Messaggi ricevuti: '+s.received+' · inoltrati: '+s.handled+' · ignorati: '+s.ignored+' · errori: '+s.errors+'<br>Risposte inviate: '+s.replied+'</p>'+(s.lastEvent?'<p><small>Ultimo inoltrato: '+s.lastEvent+'</small></p>':'')+(s.lastIgnored?'<p><small>Ultimo ignorato: '+s.lastIgnored+'</small></p>':'')+(s.lastError?'<p style="color:#8a1f1f"><small>Ultimo errore: '+s.lastError+'</small></p>':'')+'<p><button onclick="if(confirm(\\'Scollegare WhatsApp dal ponte?\\'))fetch(\\'/scollega\\',{method:\\'POST\\'}).then(load)">Scollega</button>';}
+if(s.status==='collegato'){c.innerHTML='<div class="st ok">Collegato</div><p>Numero: <b>+'+s.me+'</b><br>Messaggi ricevuti: '+s.received+' · inoltrati: '+s.handled+' · ignorati: '+s.ignored+' · errori: '+s.errors+'<br>Risposte inviate: '+s.replied+' · contatti in rubrica riconosciuti: '+s.rubrica+'</p>'+(s.lastEvent?'<p><small>Ultimo inoltrato: '+s.lastEvent+'</small></p>':'')+(s.lastIgnored?'<p><small>Ultimo ignorato: '+s.lastIgnored+'</small></p>':'')+(s.lastError?'<p style="color:#8a1f1f"><small>Ultimo errore: '+s.lastError+'</small></p>':'')+'<p><button onclick="if(confirm(\\'Scollegare WhatsApp dal ponte?\\'))fetch(\\'/scollega\\',{method:\\'POST\\'}).then(load)">Scollega</button>';}
 else if(s.qr){c.innerHTML='<div class="st wait">Da collegare</div><img alt="QR code" src="'+s.qr+'"><ol><li>Apri WhatsApp Business sul telefono</li><li>Menu ⋮ → <b>Dispositivi collegati</b> → <b>Collega un dispositivo</b></li><li>Inquadra questo QR</li></ol>';}
 else{c.innerHTML='<div class="st ko">'+s.status+'</div><p>'+(s.lastError||'Attendo il QR…')+'</p>';}}
 load();setInterval(load,4000);
