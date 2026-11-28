@@ -7,12 +7,16 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import { timingSafeEqual } from "node:crypto";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import QRCode from "qrcode";
 import pino from "pino";
 import makeWASocket, { normalizeMessageContent, Browsers, DisconnectReason, fetchLatestBaileysVersion, useMultiFileAuthState } from "baileys";
 import { classify, makeLimiter, typingDelay, digits } from "./core.js";
 
-const VERSIONE = "6";
+const VERSIONE = "7";
+const APP_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const UPDATABLE = ["src/server.js", "src/core.js"]; // file che il ponte può aggiornare da solo
 const env = (k, d = "") => process.env[k] || d;
 const PORT = Number(env("PORT", "3100"));
 const PANEL_PASSWORD = env("PANEL_PASSWORD");
@@ -26,7 +30,16 @@ if (!GATEWAY_SECRET) throw Error("Imposta GATEWAY_SECRET (lo stesso valore di TL
 const logger = pino({ level: env("LOG_LEVEL", "fatal") }); // la finestra mostra solo le righe del ponte
 const state = { status: "avvio", qr: "", me: "", since: new Date().toISOString(), lastError: "", handled: 0, replied: 0, received: 0, ignored: 0, errors: 0, lastEvent: "", lastIgnored: "" };
 const ownSentIds = new Set();
-const jidByPhone = new Map(); // per rispondere sulla stessa chat (anche quelle con identificativo @lid)
+const MAP_FILE = path.join(path.dirname(AUTH_DIR), "chat-map.json");
+// Per rispondere sulla stessa chat (anche quelle con identificativo @lid), salvata su disco per i follow-up dei giorni dopo.
+const jidByPhone = new Map((() => { try { return Object.entries(JSON.parse(fs.readFileSync(MAP_FILE, "utf8"))); } catch { return []; } })());
+let mapTimer = null;
+function rememberChat(phone, jid) {
+  if (!phone || !jid || jidByPhone.get(phone) === jid) return;
+  jidByPhone.set(phone, jid);
+  clearTimeout(mapTimer);
+  mapTimer = setTimeout(() => { try { fs.mkdirSync(path.dirname(MAP_FILE), { recursive: true }); fs.writeFileSync(MAP_FILE, JSON.stringify(Object.fromEntries(jidByPhone))); } catch {} }, 2000);
+}
 const allow = makeLimiter();
 let sock = null;
 let retry = 0;
@@ -46,8 +59,9 @@ async function forward(payload) {
 }
 
 async function reply(to, text) {
-  const jid = jidByPhone.get(to) || `${to}@s.whatsapp.net`;
-  if (!allow(to)) { logger.warn({ to }, "limite di sicurezza: risposta non inviata"); return; }
+  const jid = jidByPhone.get(to) || (/^\d+$/.test(to) ? `${to}@s.whatsapp.net` : "");
+  if (!jid) throw Error("chat sconosciuta al ponte");
+  if (!allow(to)) throw Error("limite di sicurezza sulle risposte");
   try { await sock.sendPresenceUpdate("composing", jid); } catch {}
   await sleep(typingDelay(text));
   const sent = await sock.sendMessage(jid, { text });
@@ -73,7 +87,7 @@ async function onMessage(msg) {
   }
   const v = payload.entry[0].changes[0].value;
   const phone = v.messages?.[0]?.from || v.message_echoes?.[0]?.to;
-  if (phone) jidByPhone.set(phone, msg.key.remoteJid);
+  if (phone) rememberChat(phone, msg.key.remoteJid);
   if (v.message_echoes) { await send(payload, phone, "scritto da te sul telefono"); return; }
   // Messaggi del cliente: si aspetta qualche secondo di silenzio, così più messaggi di fila ricevono una risposta sola.
   const b = buffers.get(phone) || { messages: [], contacts: v.contacts || [], timer: null };
@@ -96,9 +110,42 @@ async function send(payload, phone, kind) {
   state.lastEvent = `${hhmm()} messaggio ${kind} inoltrato a Partner Hub`;
   console.log(`[${hhmm()}] messaggio ${kind} inoltrato a Partner Hub, risposte da inviare: ${(res?.replies || []).length}`);
   for (const r of res?.replies || []) {
-    if (r?.to && r?.text && digits(r.to) === digits(phone)) await reply(phone, String(r.text).slice(0, 1500));
+    if (r?.to && r?.text && digits(r.to) === digits(phone)) await reply(phone, String(r.text).slice(0, 1500)).catch((e) => console.log(`[${hhmm()}] risposta non inviata: ${e.message}`));
   }
 }
+
+// ---------- Coda di invio (follow-up decisi da Partner Hub, lun-sab 9-20) ----------
+async function pollOutbox() {
+  if (state.status !== "collegato") return;
+  const res = await forward({ action: "poll" });
+  for (const m of res?.outbound || []) {
+    let ok = true, error = "";
+    try { await reply(String(m.to), String(m.text).slice(0, 1500)); } catch (e) { ok = false; error = e.message; }
+    await forward({ action: "ack", id: m.id, ok, error }).catch(() => {});
+    state.lastEvent = `${hhmm()} follow-up ${ok ? "inviato" : "NON inviato (" + error + ")"}`;
+    console.log(`[${hhmm()}] follow-up ${ok ? "inviato" : "non inviato: " + error}`);
+  }
+}
+
+// ---------- Aggiornamento automatico del programma ----------
+async function checkUpdate() {
+  const res = await forward({ action: "update_check", version: Number(VERSIONE) });
+  if (!res?.update || !res.files) return;
+  const files = Object.entries(res.files).filter(([k, v]) => UPDATABLE.includes(k) && typeof v === "string" && v.length > 100);
+  if (!files.length) return;
+  for (const [k, v] of files) {                       // controllo della sintassi prima di sostituire
+    const tmp = path.join(APP_DIR, k.replace(/\.js$/, ".nuovo.js"));
+    fs.writeFileSync(tmp, v);
+    const chk = spawnSync(process.execPath, ["--check", tmp], { encoding: "utf8" });
+    if (chk.status !== 0) { files.forEach(([x]) => fs.rmSync(path.join(APP_DIR, x.replace(/\.js$/, ".nuovo.js")), { force: true })); throw Error("aggiornamento scartato: file non valido"); }
+  }
+  for (const [k] of files) fs.renameSync(path.join(APP_DIR, k.replace(/\.js$/, ".nuovo.js")), path.join(APP_DIR, k));
+  console.log(`[${hhmm()}] Aggiornato alla versione ${res.version}: riavvio del ponte...`);
+  setTimeout(() => process.exit(0), 1500);           // avvia-ponte.bat / Docker lo fanno ripartire
+}
+setInterval(() => pollOutbox().catch((e) => { state.lastError = `${hhmm()} coda: ${e.message}`; }), 60e3);
+setTimeout(() => checkUpdate().catch((e) => console.log(`[${hhmm()}] controllo aggiornamenti: ${e.message}`)), 30e3);
+setInterval(() => checkUpdate().catch((e) => console.log(`[${hhmm()}] controllo aggiornamenti: ${e.message}`)), 30 * 60e3);
 
 async function start() {
   // Le sessioni create con la libreria precedente non decifrano i messaggi: al primo avvio della v4 si ricomincia con un nuovo QR.
