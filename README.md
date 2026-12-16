@@ -1,7 +1,7 @@
 # tlcomunicazioni
 ## Skill per i contenuti
 
-In `.claude/skills/` ci sono 16 skill per Claude Code che servono a creare contenuti social. Comincia con **la-mia-voce** («impara la mia voce»): le altre leggono la scheda che crea.
+In `.claude/skills/` ci sono 22 skill per Claude Code che servono a creare contenuti social. Comincia con **la-mia-voce** («impara la mia voce»): le altre leggono la scheda che crea.
 
 | Skill | A cosa serve |
 |---|---|
@@ -21,3 +21,9 @@ In `.claude/skills/` ci sono 16 skill per Claude Code che servono a creare conte
 | articolo-per-google | Articolo SEO ricavato da un video |
 | guida-gratuita-pdf | Lead magnet in PDF |
 | prompt-immagini-ai | Prompt per immagini e video creati con l'AI |
+| scaletta-montaggio | Istruzioni di montaggio di un video |
+| storia-in-contenuto | Una storia vera diventa reel, carosello e post |
+| testo-clone-ai | Testo da far leggere a un avatar o clone AI |
+| un-video-tanti-contenuti | Da un video lungo 15 contenuti |
+| video-youtube-lungo | Scaletta e intro di un video YouTube lungo |
+| youtube-titolo-descrizione | Titoli, descrizione, capitoli e tag YouTube |
