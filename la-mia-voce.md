@@ -61,4 +61,6 @@ Attenzione: la presentazione aziendale dice «più di vent'anni» di esperienza,
 - Font: **Inter** (titoli 700-800, testo 400-500)
 
 ## Logo
-[DA COMPLETARE] — chiedi a Luigi il file PNG con il fondo trasparente e salvalo in `brand/logo.png` nel repository.
+- `brand/logo.png`: il logo originale «TL» rosso con l'onda wi-fi blu, su fondo bianco, 1536x1536 px.
+- `brand/logo-trasparente.png`: lo stesso logo senza il fondo bianco. Usalo **su fondi chiari**: su fondi scuri ai bordi si vede un leggero alone chiaro. Per i fondi scuri serve un file vettoriale (SVG, PDF o AI) da chiedere a Luigi.
+- Colori del logo: rosso `#DD0022`, blu `#015099`. Sono molto vicini a quelli del sito, quindi nelle grafiche vanno bene tutti e due.
