@@ -16,6 +16,8 @@ Il loro problema, con le loro parole: **«le bollette sono troppo alte e non cap
 Cosa vogliono: capire cosa pagano, pagare il giusto, non avere sorprese, avere qualcuno vicino che risponde.
 
 ## Come scrivo
+La didascalia di prova in `Contenuti/2026-12-17-la-mia-voce/didascalia-di-prova.md` è approvata da Luigi: usala come modello.
+
 - Frasi brevi, concrete, a volte una domanda diretta.
 - Tono rassicurante e chiaro: trasparenza, niente sorprese, niente pressioni.
 - Prometto solo quello che facciamo davvero: analizzare, confrontare, proporre, gestire la pratica.
@@ -52,7 +54,7 @@ Instagram, Facebook, sito www.tlcomunicazioni.it e WhatsApp.
 
 ## Numeri che si possono usare (dal sito)
 Dal 2008 · 15+ anni di esperienza · 3.871 clienti serviti · 35 partner attivi · 30% di risparmio medio sulle bollette (sempre con la parola «medio», mai come promessa).
-Attenzione: la presentazione aziendale dice «più di vent'anni» di esperienza, il sito dice 15+. Finché Luigi non conferma quale è giusto, usa «dal 2008».
+Anni di esperienza: scrivi sempre «dal 2008» (confermato da Luigi). Mai «più di vent'anni».
 
 ## Colori e font
 - Rosso (colore principale, per le parole importanti): `#E21D24`
