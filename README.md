@@ -27,3 +27,17 @@ In `.claude/skills/` ci sono 22 skill per Claude Code che servono a creare conte
 | un-video-tanti-contenuti | Da un video lungo 15 contenuti |
 | video-youtube-lungo | Scaletta e intro di un video YouTube lungo |
 | youtube-titolo-descrizione | Titoli, descrizione, capitoli e tag YouTube |
+
+## AgendaPiena (MVP in locale)
+
+App che aiuta i parrucchieri a riempire l'agenda senza stare al telefono. Il piano è in `PIANO.md`.
+
+**Per avviarla sul tuo computer** (serve Node.js 20 o più recente):
+
+1. Nel file `.env.local`, nella cartella del progetto, deve esserci la riga `ANTHROPIC_API_KEY=...` con la tua chiave della Claude API.
+2. Apri il terminale nella cartella e scrivi `npm install` (solo la prima volta).
+3. Poi scrivi `npm run dev` e apri http://localhost:3000
+
+- `/` è la landing page, `/app` è l'app.
+- I dati stanno nei file della cartella `data/`.
+- Le istruzioni per l'AI stanno in `lib/ai/istruzioni.md`.

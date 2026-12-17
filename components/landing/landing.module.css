@@ -1,0 +1,78 @@
+/* Animazioni leggere della landing. Tutte si spengono con "riduci movimento". */
+
+.rivela {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 0.7s ease,
+    transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.rivelaVisibile {
+  opacity: 1;
+  transform: none;
+}
+
+.bagliore {
+  background:
+    radial-gradient(60% 50% at 50% 0%, rgb(232 184 106 / 0.16), transparent 70%),
+    radial-gradient(40% 40% at 85% 20%, rgb(232 184 106 / 0.06), transparent 70%);
+}
+
+.cursore {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -0.15em;
+  background: var(--color-accento);
+  animation: lampeggia 1s steps(1) infinite;
+}
+
+.compari {
+  animation: compari 0.5s ease both;
+}
+
+.pulsa {
+  animation: pulsa 2.4s ease-in-out infinite;
+}
+
+@keyframes lampeggia {
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes compari {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pulsa {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(232 184 106 / 0);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgb(232 184 106 / 0.12);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rivela {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .cursore,
+  .compari,
+  .pulsa {
+    animation: none;
+  }
+}

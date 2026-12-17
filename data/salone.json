@@ -1,0 +1,20 @@
+{
+  "nome": "Il mio salone",
+  "servizi": [
+    { "id": "taglio-donna", "nome": "Taglio donna", "durataMinuti": 45 },
+    { "id": "piega", "nome": "Piega", "durataMinuti": 30 },
+    { "id": "colore", "nome": "Colore", "durataMinuti": 90 },
+    { "id": "colore-piega", "nome": "Colore e piega", "durataMinuti": 120 },
+    { "id": "meches", "nome": "Mèches", "durataMinuti": 150 },
+    { "id": "taglio-uomo", "nome": "Taglio uomo", "durataMinuti": 30 }
+  ],
+  "orari": [
+    { "giorno": 0, "chiuso": true, "apre": "09:00", "chiude": "19:00" },
+    { "giorno": 1, "chiuso": true, "apre": "09:00", "chiude": "19:00" },
+    { "giorno": 2, "chiuso": false, "apre": "09:00", "chiude": "19:00" },
+    { "giorno": 3, "chiuso": false, "apre": "09:00", "chiude": "19:00" },
+    { "giorno": 4, "chiuso": false, "apre": "09:00", "chiude": "19:00" },
+    { "giorno": 5, "chiuso": false, "apre": "09:00", "chiude": "19:00" },
+    { "giorno": 6, "chiuso": false, "apre": "08:30", "chiude": "18:00" }
+  ]
+}
