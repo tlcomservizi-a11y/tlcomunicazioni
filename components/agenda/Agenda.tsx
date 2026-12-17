@@ -229,7 +229,9 @@ export default function Agenda() {
                     </span>
                   </div>
                   {g.lista.length === 0 ? (
-                    <p className="text-sm text-tenue">{caricamento ? "…" : chiuso ? "Chiuso" : "Libero"}</p>
+                    chiuso ? null : (
+                      <p className="text-sm text-tenue">{caricamento ? "…" : "Libero"}</p>
+                    )
                   ) : (
                     <ul className="space-y-2">
                       {g.lista.map((ap) => (

@@ -31,8 +31,9 @@ export default function Rispondi() {
   const errore = erroreRichiesta ?? stato.errore;
   const puoInviare = messaggio.trim().length > 0 && !lavora;
 
-  async function prepara() {
-    if (!puoInviare) return;
+  async function prepara(testoForzato?: string) {
+    const testo = (testoForzato ?? messaggio).trim();
+    if (!testo || lavora) return;
     controllo.current?.abort();
     const ac = new AbortController();
     controllo.current = ac;
@@ -50,7 +51,7 @@ export default function Rispondi() {
       const res = await fetch("/api/risposta", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messaggio: messaggio.trim() }),
+        body: JSON.stringify({ messaggio: testo }),
         signal: ac.signal,
       });
 
@@ -168,7 +169,10 @@ export default function Rispondi() {
           {messaggio.length === 0 && !lavora ? (
             <button
               type="button"
-              onClick={() => setMessaggio(ESEMPIO)}
+              onClick={() => {
+                setMessaggio(ESEMPIO);
+                void prepara(ESEMPIO);
+              }}
               className="-my-3 inline-flex min-h-11 items-center text-accento underline-offset-4 hover:underline"
             >
               Prova con un esempio
@@ -190,11 +194,11 @@ export default function Rispondi() {
           <button
             type="submit"
             disabled={!puoInviare}
-            className="h-14 flex-1 rounded-xl bg-accento px-5 text-base font-semibold text-su-accento transition-opacity hover:bg-accento-forte disabled:cursor-not-allowed disabled:opacity-40"
+            className="h-14 shrink-0 rounded-xl bg-accento sm:flex-1 px-5 text-base font-semibold text-su-accento transition-opacity hover:bg-accento-forte disabled:cursor-not-allowed disabled:opacity-40"
           >
             {lavora ? "Preparo la risposta…" : "Prepara risposta"}
           </button>
-          {(mostraRisultato || messaggio.length > 0) && (
+          {mostraRisultato && (
             <button
               type="button"
               onClick={nuovoMessaggio}
@@ -212,10 +216,17 @@ export default function Rispondi() {
         {fase === "attesa" && (
           <div
             role="status"
-            className="flex items-center gap-3 rounded-2xl border border-bordo bg-superficie px-4 py-5 text-tenue"
+            className="space-y-4 rounded-2xl border border-bordo bg-superficie p-4 sm:p-5"
           >
-            <Puntini />
-            <span>Sto leggendo il messaggio e guardando l&apos;agenda…</span>
+            <div className="flex items-center gap-3 text-tenue">
+              <Puntini />
+              <span>Sto leggendo il messaggio e guardando l&apos;agenda…</span>
+            </div>
+            <div className="space-y-2.5" aria-hidden>
+              <div className="h-3 w-11/12 animate-pulse rounded-full bg-superficie-2" />
+              <div className="h-3 w-4/5 animate-pulse rounded-full bg-superficie-2 [animation-delay:150ms]" />
+              <div className="h-3 w-2/3 animate-pulse rounded-full bg-superficie-2 [animation-delay:300ms]" />
+            </div>
           </div>
         )}
 
