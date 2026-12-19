@@ -83,4 +83,17 @@ Ho controllato anche altro: l'eslint dei file frontend non segnala errori e la b
 
 Nel ricevitore del PC, accanto al ritiro attuale, aggiungere un ciclo: `{"action":"poll"}` verso `tlKiopReadStatus`, con lo stesso header. Quando arriva un incarico, avviare il lettore sulla 608807 e inviare `finish` con l'esito che il lettore ha restituito, senza modificarlo.
 
-L'URL della funzione si trova in Dashboard → Code → Functions → `tlKiopReadStatus`. Finché il branch non viene unito, si usa l'URL della funzione nell'ambiente del branch.
+**Correzione (19/12):** la funzione del branch TL OS non è raggiungibile. Risponde 404 «not found or not deployed», anche con l'header `Base44-Functions-Version: branch:6b269ade7ad9ed47890f732d`. Per collaudare si usa l'app di prova isolata descritta sotto.
+
+## App di prova isolata (al posto del branch)
+
+- App Base44 **TL OS – Prova KIOP isolata** (`6b269f74e7dc497fb3f6b794`), separata da TL OS. È pubblicata come app privata (checkpoint `6b26a00d85c22f627c75b0aa`, commit `47f15b1`).
+- Endpoint del receiver: `POST https://tl-os-prova-kiop-isolata-b3f6b794.base44.app/api/public-routes/kiop-read-status`
+- Header: `Content-Type: application/json` e `x-tl-worker-key: <chiave>`. Non serve `Base44-Functions-Version`.
+- La chiave è una chiave nuova, dedicata a questa prova: 64 caratteri esadecimali minuscoli. Sage la salva nei Secrets di questa app con il nome `TL_KIOP_TEST_WORKER_KEY`. Finché il secret non c'è, ogni chiamata riceve 401.
+- Il corpo delle richieste, l'esito e i controlli sono identici a quelli descritti sopra.
+- Gli incarichi si accodano dalla pagina dell'app (pulsante «Accoda lettura KIOP»), riservata agli amministratori.
+- Test simulati nell'app: `deno test --no-check --no-remote scripts/tests/kiop.test.js` → 7 superati. Lint e build riusciti.
+- Verificato da remoto: l'endpoint pubblicato risponde 401 senza chiave e con una chiave sbagliata.
+- Non verificato: una chiamata con la chiave vera e una lettura reale su KIOP.
+- Questa app non attiva l'integrazione in TL OS.
